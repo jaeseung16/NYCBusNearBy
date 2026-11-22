@@ -119,7 +119,9 @@ class ViewModel: NSObject, ObservableObject {
     @Published var stopsLoaded = false
 
     let favoritesStore = FavoriteStopsStore()
-    /// The user's favorite stops, in the user's order. Change them only through `updateFavorites(_:)`.
+    /// Syncs `favoriteStops` through iCloud key-value storage.
+    private(set) lazy var favoritesSync = FavoritesCloudSync(local: favoritesStore)
+    /// The user's favorite stops, in the user's order. Change them only through `updateFavorites(origin:_:)`.
     @Published private(set) var favoriteStops = [FavoriteStop]()
     /// Favorites whose stop isn't in the current stop data. Valid after the stops load.
     private(set) var missingFavoriteIds = Set<String>()
@@ -154,6 +156,10 @@ class ViewModel: NSObject, ObservableObject {
 
         favoriteStops = favoritesStore.load()
         ViewModel.logger.log("Loaded \(self.favoriteStops.count) favorite stops")
+        favoritesSync.start { [weak self] in
+            self?.mergeFavoritesFromCloud()
+        }
+        mergeFavoritesFromCloud()
 
         stopsLoadTask = Task {
             await populateBusStops()
@@ -513,14 +519,40 @@ extension ViewModel {
         }
     }
 
-    /// The only place favorites change: applies `change`, then saves if anything changed.
-    private func updateFavorites(_ change: (inout [FavoriteStop]) -> Void) {
-        var favorites = favoriteStops
+    /// Where a change to the favorites came from. Only local changes are uploaded to iCloud.
+    enum FavoritesChangeOrigin {
+        case local, cloud
+    }
+
+    /// Merges the favorites in iCloud into the local ones. Runs at launch, when iCloud reports a
+    /// change, and when the app becomes active.
+    func mergeFavoritesFromCloud() {
+        let merged = favoritesSync.merge(local: favoriteStops)
+        updateFavorites(origin: .cloud) { $0 = merged }
+        // Finds the missing stops again after remote changes, and corrects the snapshots of
+        // favorites added on another device.
+        refreshFavoriteSnapshots()
+    }
+
+    /// Asks iCloud for fresh values, then merges.
+    func syncFavorites() {
+        favoritesSync.synchronize()
+        mergeFavoritesFromCloud()
+    }
+
+    /// The only place favorites change: applies `change`, then saves if anything changed, and
+    /// uploads a local change to iCloud.
+    private func updateFavorites(origin: FavoritesChangeOrigin = .local, _ change: (inout [FavoriteStop]) -> Void) {
+        let old = favoriteStops
+        var favorites = old
         change(&favorites)
-        guard favorites != favoriteStops else { return }
+        guard favorites != old else { return }
 
         favoriteStops = favorites
         favoritesStore.save(favorites)
+        if origin == .local {
+            favoritesSync.upload(old: old, new: favorites)
+        }
         favoritesDidChange()
     }
 

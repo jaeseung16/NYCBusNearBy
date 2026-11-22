@@ -1,6 +1,6 @@
 # Plan: Sync favorites through iCloud
 
-Status: **Step 1 implemented** (2026-11-17). Steps 2–3 planned. Decisions are recorded at the end.
+Status: **Step 1 implemented** (2026-11-17). **Step 2 implemented** (2026-11-22); the device tests move to TestFlight (Step 3). Step 3 next. Decisions are recorded at the end.
 
 Follows `docs/plans/favorites.md` (Step 5, "iCloud KVS sync") and decision 1 there ("consider iCloud
 sync after the screens are done"). Favorites, nicknames, and their order should be the same on the
@@ -202,8 +202,10 @@ pass the `Notification` itself across, because it isn't `Sendable`.
 ## Testing (manual, no test target)
 
 KVS needs a signed build and an iCloud account. Use two devices (or a device and a simulator)
-signed in to the same Apple ID. The Simulator's Features > Trigger iCloud Sync menu item forces a
-sync. Between devices, foregrounding the app usually picks up changes within a minute.
+signed in to the same Apple ID. To force a sync, bring the app to the foreground: it calls `synchronize()`,
+and `syncdefaultsd` fetches and sends right away. (In Xcode 27, Simulator is renamed Device Hub and has
+no Features menu. `xcrun simctl icloud_sync` syncs only iCloud Drive, and fails with
+BRCloudDocsErrorDomain 153 on a simulator without iCloud Drive support.) Between devices, foregrounding the app usually picks up changes within a minute.
 
 | Case | Expected |
 |------|----------|

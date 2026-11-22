@@ -46,6 +46,7 @@
 		B2E7A1042F00000100A1F001 /* NYCBusShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1032F00000100A1F001 /* NYCBusShortcuts.swift */; };
 		B2E7A1062F00000100A1F001 /* FavoriteStop.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1052F00000100A1F001 /* FavoriteStop.swift */; };
 		B2E7A1082F00000100A1F001 /* FavoriteStopsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1072F00000100A1F001 /* FavoriteStopsStore.swift */; };
+		B2E7A10A2F00000100A1F001 /* FavoritesCloudSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1092F00000100A1F001 /* FavoritesCloudSync.swift */; };
 		B2E7A1122F00000100A1F001 /* BusStopEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1112F00000100A1F001 /* BusStopEntity.swift */; };
 		B2E7A1142F00000100A1F001 /* OpenStopIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1132F00000100A1F001 /* OpenStopIntent.swift */; };
 		B2E7A1162F00000100A1F001 /* NextBusesAtStopIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1152F00000100A1F001 /* NextBusesAtStopIntent.swift */; };
@@ -91,6 +92,7 @@
 		B2E7A1032F00000100A1F001 /* NYCBusShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NYCBusShortcuts.swift; sourceTree = "<group>"; };
 		B2E7A1052F00000100A1F001 /* FavoriteStop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteStop.swift; sourceTree = "<group>"; };
 		B2E7A1072F00000100A1F001 /* FavoriteStopsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteStopsStore.swift; sourceTree = "<group>"; };
+		B2E7A1092F00000100A1F001 /* FavoritesCloudSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesCloudSync.swift; sourceTree = "<group>"; };
 		B2E7A1112F00000100A1F001 /* BusStopEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusStopEntity.swift; sourceTree = "<group>"; };
 		B2E7A1132F00000100A1F001 /* OpenStopIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenStopIntent.swift; sourceTree = "<group>"; };
 		B2E7A1152F00000100A1F001 /* NextBusesAtStopIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextBusesAtStopIntent.swift; sourceTree = "<group>"; };
@@ -202,6 +204,7 @@
 				90504D6D29735F8600BDE429 /* MTABusStop.swift */,
 				B2E7A1052F00000100A1F001 /* FavoriteStop.swift */,
 				B2E7A1072F00000100A1F001 /* FavoriteStopsStore.swift */,
+				B2E7A1092F00000100A1F001 /* FavoritesCloudSync.swift */,
 				90836564297218B20070A354 /* MTAFeedConstant.swift */,
 				908B78012985BAF500445E12 /* MTABusTripUpdate.swift */,
 				908B78032985BEB700445E12 /* MTABusStopTimeUpdate.swift */,
@@ -371,6 +374,7 @@
 				90504D6E29735F8600BDE429 /* MTABusStop.swift in Sources */,
 				B2E7A1062F00000100A1F001 /* FavoriteStop.swift in Sources */,
 				B2E7A1082F00000100A1F001 /* FavoriteStopsStore.swift in Sources */,
+				B2E7A10A2F00000100A1F001 /* FavoritesCloudSync.swift in Sources */,
 				9082C1D2297590D7004D7130 /* NYCBusNearby.xcdatamodeld in Sources */,
 				90A1EDE72BDC616E001533FA /* BusStopRowView.swift in Sources */,
 				906AA4CE29745974000841BD /* MTABus.swift in Sources */,

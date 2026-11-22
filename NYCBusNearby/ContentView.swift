@@ -146,6 +146,7 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase, initial: true) { _, newPhase in
             if newPhase == .active {
+                viewModel.syncFavorites()
                 Task {
                     await adsStarter.appDidBecomeActive()
                 }

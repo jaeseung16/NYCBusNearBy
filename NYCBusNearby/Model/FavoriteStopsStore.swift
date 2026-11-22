@@ -42,6 +42,21 @@ struct FavoriteStopsStore {
         self.key = key
     }
 
+    /// The decoder for favorites, also used for the copies in iCloud.
+    static func makeDecoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+
+    /// The encoder for favorites, also used for the copies in iCloud.
+    static func makeEncoder() -> JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys]
+        return encoder
+    }
+
     func load() -> [FavoriteStop] {
         migrateFromStandardDefaults()
 
@@ -49,10 +64,8 @@ struct FavoriteStopsStore {
             return []
         }
 
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
         do {
-            return try decoder.decode([FavoriteStop].self, from: Data(json.utf8))
+            return try FavoriteStopsStore.makeDecoder().decode([FavoriteStop].self, from: Data(json.utf8))
         } catch {
             FavoriteStopsStore.logger.error("Can't decode favorite stops: \(error.localizedDescription, privacy: .public)")
             defaults.set(json, forKey: unreadableKey)
@@ -61,11 +74,8 @@ struct FavoriteStopsStore {
     }
 
     func save(_ favorites: [FavoriteStop]) {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.sortedKeys]
         do {
-            let data = try encoder.encode(favorites)
+            let data = try FavoriteStopsStore.makeEncoder().encode(favorites)
             defaults.set(String(decoding: data, as: UTF8.self), forKey: key)
         } catch {
             FavoriteStopsStore.logger.error("Can't encode favorite stops: \(error.localizedDescription, privacy: .public)")
