@@ -45,3 +45,13 @@ Read `docs/plans/icloud-sync.md`, `docs/plans/app-intents.md`, `docs/plans/favor
   the selection, so this shortcut always opens the nearby list. That's the "pop back to the stop
   list" follow-up from Phase 2 of `app-intents.md`.
 - Verified: simulator CLI build succeeded. Not yet tested on a device.
+
+## Step 3: `docs/plans/app-intents.md` brought up to date
+- Status: Phase 3 candidate 3 is done (2026-11-15), and "Show Favorite Stops" was added (2026-11-29).
+- Findings F2, F3, F4, F8, and F9 are marked resolved, and F7 has the measured feed time.
+- Phase 2: records that "Show Nearby Buses" now turns the filter off. The "pop back to the stop
+  list" follow-up is marked done.
+- Phase 3: new "Implemented" subsection listing the stop intents, the favorites shortcut, and the
+  shortcut count (4 of 10).
+- Phase 4: the favorites are already in the App Group. A Control can run `ShowFavoritesIntent`.
+- Decisions: what's still open is candidates 1, 2, and 5.

@@ -1,7 +1,9 @@
 # Plan: App Intents, Siri/Shortcuts, and Apple Intelligence
 
-Status: **Phases 1–2 implemented** (2026-11-10). Phase 3 is waiting on use-case decisions.
-First written 2026-11-09. Revised 2026-11-10.
+Status: **Phases 1–2 implemented** (2026-11-10). **Phase 3:** candidate 3 (favorites, "Open Stop" and
+"Next Buses at Stop") implemented with `docs/plans/favorites.md` Step 4 (2026-11-15). "Show Favorite
+Stops" added (2026-11-29). Candidates 1, 2, and 5 are still to decide.
+First written 2026-11-09. Revised 2026-11-10 and 2026-11-29.
 
 ## What changed in this revision
 
@@ -16,19 +18,19 @@ First written 2026-11-09. Revised 2026-11-10.
 - **Phase 2 is just "open the app".** `ShowNearbyBusesIntent` has no parameters. The app already
   shows the stops near the user, so opening it is already useful.
 
-## Findings from the current code (still true)
+## Findings from the current code (as of 2026-11-10; status updated 2026-11-29)
 
 | # | Finding | Consequence for intents |
 |---|---------|-------------------------|
 | F1 | `ViewModel` was a private property of the `App` struct. | Fixed in Phase 1: it's registered with `AppDependencyManager`. |
-| F2 | `selectedStop` / `selectedBus` are `@State` in `ContentView`. | An intent can't navigate to a stop yet. Only needed by stop intents (Phase 3). |
-| F3 | Arrivals are computed only for stops within `maxDistance` of the user. | A stop far away would show an empty list. Add `ViewModel.buses(at:)` when an intent first needs it. |
-| F4 | Stop loading and the feed download are fire-and-forget `Task`s in `ViewModel.init`. | A background intent can't `await` readiness. Add `ensureStopsLoaded()` / `ensureFreshFeed(maxAge:)` with the first background intent. |
+| F2 | `selectedStop` / `selectedBus` are `@State` in `ContentView`. | Resolved: intents set `ViewModel.requestedStopId` or `requestedFavoritesOnly`, and `ContentView` applies them. |
+| F3 | Arrivals are computed only for stops within `maxDistance` of the user. | Resolved: `ViewModel.buses(at:)` works for any stop. |
+| F4 | Stop loading and the feed download are fire-and-forget `Task`s in `ViewModel.init`. | Resolved: `ensureStopsLoaded()` and `ensureFreshFeed(maxAge:)`. |
 | F5 | Stop names are not unique and use GTFS abbreviations. | Name search is a poor way to choose a stop. See "How would a user choose a stop?" below. |
 | F6 | The `stop_id` is the 6-digit stop code printed on the bus stop sign. | Typing the code from the sign is a reliable way to pick a stop. |
-| F7 | The `tripUpdates` feed covers the whole city and is large. | A background "next bus" answer may be slow. Measure it, or use SIRI StopMonitoring per stop. |
-| F8 | There are no favorites. | Without them, parameterized Siri phrases have nothing to list. |
-| F9 | MTAFeed types are not `Sendable`. | Map them into small `Sendable` structs before returning them from intents. |
+| F7 | The `tripUpdates` feed covers the whole city and is large. | Measured: all feeds downloaded in 0.29–0.35 s in the simulator. Recheck on cellular. |
+| F8 | There were no favorites. | Resolved: favorites (`docs/plans/favorites.md`) are the suggested stops, synced through iCloud (`docs/plans/icloud-sync.md`). |
+| F9 | MTAFeed types are not `Sendable`. | Done for the stop intents: `BusStopEntity` and `BusArrival`. |
 | F10 | `routes.txt` is bundled but not read. | Riders know route names (M15, B44, Q58), so routes are a good parameter. |
 
 ## Phase 1: Base setup (done)
@@ -64,8 +66,9 @@ Goal: make each new intent a small, local change.
 ## Phase 2: "Show Nearby Buses" (done)
 
 `AppIntents/ShowNearbyBusesIntent.swift`:
-- No parameters. `supportedModes = .foreground`. `perform()` returns `.result()`. Opening the app is
-  the whole job.
+- No parameters. `supportedModes = .foreground`. Since 2026-11-29 it sets
+  `viewModel.requestedFavoritesOnly = false`, so the app always opens to the nearby list with
+  nothing selected. Before, the saved favorites filter could make it open to the favorites.
 - On a cold launch, `ViewModel.init` gets the location and downloads the feeds as usual. If the app
   was already running, it shows what it had, and the user taps Refresh after 60 seconds as usual.
 - Phrases (`NYCBusShortcuts`): "Show nearby buses in …", "Show buses near me in …",
@@ -77,7 +80,7 @@ Goal: make each new intent a small, local change.
 Possible follow-ups, if they turn out to be useful:
 - Refresh on open when the data is older than 60 s. This needs F4 (`ensureFreshFeed`) plus a way to
   tell `ContentView` to recompute (`feedAvailable` is already observed).
-- Pop back to the stop list (clear `selectedStop`). This needs F2.
+- ~~Pop back to the stop list (clear `selectedStop`).~~ Done 2026-11-29.
 - `INAlternativeAppNames` (e.g. "NYC Bus", "Bus Nearby"), so Siri recognizes shorter names.
 
 ### Testing (manual, no test target)
@@ -87,7 +90,20 @@ Possible follow-ups, if they turn out to be useful:
 - Spotlight: search "Nearby Buses".
 - Action button: assign the shortcut and press it.
 
-## Phase 3: Next use cases (to decide)
+## Phase 3: Next use cases
+
+### Implemented
+- **Candidate 3, favorites** (2026-11-15, `docs/plans/favorites.md` Step 4): `BusStopEntity` and
+  `BusStopQuery` (favorites are the suggestions), `OpenStopIntent` (`.foreground`, sets
+  `requestedStopId`), and `NextBusesAtStopIntent` (`.background`, returns `[BusArrival]`).
+  `updateAppShortcutParameters()` runs at launch and on every favorites change, including changes
+  that arrive from iCloud, so Siri's phrases follow the other device.
+- **"Show Favorite Stops"** (2026-11-29, `AppIntents/ShowFavoritesIntent.swift`): no parameters,
+  `.foreground`. Sets `requestedFavoritesOnly = true`; `ContentView.showRequestedList()` turns on
+  the favorites filter and clears the selection. Phrases "Show my favorites in …", "Show my favorite
+  stops in …", "Show favorite bus stops in …". Short title "Favorite Stops", symbol `star.fill`.
+- The provider has 4 of the 10 allowed App Shortcuts.
+
 
 ### How would a user choose a stop?
 
@@ -112,13 +128,13 @@ Ordered by value for effort. Each one needs the user's decision.
 2. **Next buses at the nearest stop** (background). No parameter. "When is the next bus near me?"
    Needs F3, F4, and F9, a location fix in the background (risk), and a feed-time measurement (F7).
    About 2 days.
-3. **Favorites, then "Open favorite stop" and "Next buses at favorite stop"**. Needs F2, F3, and
+3. **Done (see above).** **Favorites, then "Open favorite stop" and "Next buses at favorite stop"**. Needs F2, F3, and
    F8, a `BusStopEntity` whose `suggestedEntities()` returns the favorites, and
    `updateAppShortcutParameters()` when favorites change. About 3 days. This also unlocks
    Spotlight indexing (`IndexedEntity`) and future widgets/controls.
 4. **Return values for Shortcuts "Use Model"**. Once 1–3 return entities with clearly titled
    properties (route, headsign, minutesAway, isCanceled), users can chain them into Apple
-   Intelligence's Use Model action. This needs no extra code.
+   Intelligence's Use Model action. This needs no extra code. Available now for `NextBusesAtStopIntent`.
 5. **Onscreen "this stop"** (`.userActivity` with `appEntityIdentifier` in `BusesAtStopView`).
    Needs `BusStopEntity`.
 
@@ -141,14 +157,16 @@ Design notes for these candidates (from the first draft):
 
 - A Control Center / Lock Screen control can run `ShowNearbyBusesIntent` today. It needs a widget
   extension.
-- A "next buses at favorite stop" widget needs an **App Group** (the Core Data store and favorites
-  moved to the group container), and probably the per-stop API.
+- A "next buses at favorite stop" widget needs an **App Group**. The favorites are already there
+  (`group.com.resonance.NYCBusNearby`, 2026-11-17). The Core Data store would also have to move,
+  or the widget would have to use the per-stop API.
+- A Control can also run `ShowFavoritesIntent`.
 - At that point, move the intents into a local Swift package (e.g. `NYCBusIntents`) and declare
   `AppIntentsPackage` in both the app and the extension.
 
 ## Decisions for you
 
-- Which Phase 3 candidates do you want, and in what order? Recommended: 1 (route alerts), then 3
-  (favorites).
+- Which of the remaining Phase 3 candidates (1, 2, 5) do you want, and in what order? Recommended:
+  1 (route alerts).
 - Is a background location fix acceptable to test for candidate 2, or should "near me" intents
   always open the app?
