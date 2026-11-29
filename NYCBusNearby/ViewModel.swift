@@ -128,6 +128,9 @@ class ViewModel: NSObject, ObservableObject {
     
     /// A stop an App Intent asked to show. `ContentView` selects it, then sets this back to `nil`.
     @Published var requestedStopId: String?
+    /// A sidebar list an App Intent asked to show: `true` for the favorites, `false` for the stops nearby.
+    /// `ContentView` sets the filter, clears the selection, then sets this back to `nil`.
+    @Published var requestedFavoritesOnly: Bool?
     
     /// The first `populateBusStops()`, so App Intents can wait for it.
     private var stopsLoadTask: Task<Void, Never>?

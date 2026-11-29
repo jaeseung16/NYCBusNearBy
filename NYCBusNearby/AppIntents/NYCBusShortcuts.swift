@@ -18,6 +18,12 @@ struct NYCBusShortcuts: AppShortcutsProvider {
                               "Find bus stops near me in \(.applicationName)"],
                     shortTitle: "Nearby Buses",
                     systemImageName: "bus")
+        AppShortcut(intent: ShowFavoritesIntent(),
+                    phrases: ["Show my favorites in \(.applicationName)",
+                              "Show my favorite stops in \(.applicationName)",
+                              "Show favorite bus stops in \(.applicationName)"],
+                    shortTitle: "Favorite Stops",
+                    systemImageName: "star.fill")
         // The stop phrases suggest the favorites; call updateAppShortcutParameters() when they change.
         AppShortcut(intent: NextBusesAtStopIntent(),
                     phrases: ["When is the next bus at \(\.$stop) in \(.applicationName)",

@@ -127,6 +127,9 @@ struct ContentView: View {
         .onChange(of: viewModel.requestedStopId, initial: true) { _, _ in
             showRequestedStop()
         }
+        .onChange(of: viewModel.requestedFavoritesOnly, initial: true) { _, _ in
+            showRequestedList()
+        }
         .onChange(of: viewModel.favoriteStops) { _, _ in
             // onChange, not onReceive: @Published sends before the new value is stored.
             updateStopsAndTrainsNearby()
@@ -343,6 +346,15 @@ struct ContentView: View {
         updateStopsAndTrainsNearby()
     }
     
+    /// Shows the list an App Intent asked for, with nothing selected, so the sidebar is on screen.
+    private func showRequestedList() {
+        guard let favoritesOnly = viewModel.requestedFavoritesOnly else { return }
+        viewModel.requestedFavoritesOnly = nil
+        selectedBus = nil
+        selectedStop = nil
+        showFavoritesOnly = favoritesOnly
+    }
+
     /// After the filter changes, clears the selection if the selected stop isn't in the list being shown.
     /// Not called when favorites change, so unstarring the stop being viewed doesn't close it.
     private func clearSelectionIfHidden() {
