@@ -38,3 +38,10 @@ Read `docs/plans/icloud-sync.md`, `docs/plans/app-intents.md`, `docs/plans/favor
 - `project.pbxproj`: added the file to the `AppIntents` group and the Sources phase.
 - Verified: simulator CLI build succeeded, and `extract.actionsdata` contains `ShowFavoritesIntent`
   and its phrases. Not yet tested with Siri or Shortcuts on a device.
+
+## Step 2: "Show Nearby Buses" turns the filter off
+- `ShowNearbyBusesIntent` now has `@Dependency viewModel` and a `@MainActor perform()` that sets
+  `requestedFavoritesOnly = false`. The same `showRequestedList()` turns off the filter and clears
+  the selection, so this shortcut always opens the nearby list. That's the "pop back to the stop
+  list" follow-up from Phase 2 of `app-intents.md`.
+- Verified: simulator CLI build succeeded. Not yet tested on a device.
