@@ -194,10 +194,24 @@ struct ContentView: View {
     
     private var sidebarHeader: some View {
         HStack {
-            locationLabel
+            sidebarHeaderControls
+                .hidden()
             
             Spacer()
             
+            locationLabel
+                .lineLimit(1)
+            
+            Spacer()
+            
+            sidebarHeaderControls
+        }
+        .environment(\.editMode, $editMode)
+    }
+    
+    @ViewBuilder
+    private var sidebarHeaderControls: some View {
+        HStack {
             if showFavoritesOnly && !viewModel.favoriteStops.isEmpty {
                 EditButton()
             }
@@ -209,7 +223,6 @@ struct ContentView: View {
             .labelStyle(.iconOnly)
             .accessibilityLabel("Show Favorites Only")
         }
-        .environment(\.editMode, $editMode)
     }
     
     /// Stops near the user, sorted by distance.
