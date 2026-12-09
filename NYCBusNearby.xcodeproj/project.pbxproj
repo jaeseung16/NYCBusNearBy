@@ -43,7 +43,6 @@
 		9A1B2C3D4E5F60718293A4E1 /* ServiceAlertsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1B2C3D4E5F60718293A4E2 /* ServiceAlertsView.swift */; };
 		A1D5C0012EB0000100A7F001 /* AdsStarter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D5C0022EB0000100A7F001 /* AdsStarter.swift */; };
 		B2E7A1022F00000100A1F001 /* ShowNearbyBusesIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1012F00000100A1F001 /* ShowNearbyBusesIntent.swift */; };
-		B2E7A11A2F00000100A1F001 /* ShowFavoritesIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1192F00000100A1F001 /* ShowFavoritesIntent.swift */; };
 		B2E7A1042F00000100A1F001 /* NYCBusShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1032F00000100A1F001 /* NYCBusShortcuts.swift */; };
 		B2E7A1062F00000100A1F001 /* FavoriteStop.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1052F00000100A1F001 /* FavoriteStop.swift */; };
 		B2E7A1082F00000100A1F001 /* FavoriteStopsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1072F00000100A1F001 /* FavoriteStopsStore.swift */; };
@@ -52,6 +51,7 @@
 		B2E7A1142F00000100A1F001 /* OpenStopIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1132F00000100A1F001 /* OpenStopIntent.swift */; };
 		B2E7A1162F00000100A1F001 /* NextBusesAtStopIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1152F00000100A1F001 /* NextBusesAtStopIntent.swift */; };
 		B2E7A1182F00000100A1F001 /* BusArrival.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1172F00000100A1F001 /* BusArrival.swift */; };
+		B2E7A11A2F00000100A1F001 /* ShowFavoritesIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E7A1192F00000100A1F001 /* ShowFavoritesIntent.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -90,7 +90,6 @@
 		9A1B2C3D4E5F60718293A502 /* Secrets.example.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.example.xcconfig; sourceTree = "<group>"; };
 		A1D5C0022EB0000100A7F001 /* AdsStarter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdsStarter.swift; sourceTree = "<group>"; };
 		B2E7A1012F00000100A1F001 /* ShowNearbyBusesIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowNearbyBusesIntent.swift; sourceTree = "<group>"; };
-		B2E7A1192F00000100A1F001 /* ShowFavoritesIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowFavoritesIntent.swift; sourceTree = "<group>"; };
 		B2E7A1032F00000100A1F001 /* NYCBusShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NYCBusShortcuts.swift; sourceTree = "<group>"; };
 		B2E7A1052F00000100A1F001 /* FavoriteStop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteStop.swift; sourceTree = "<group>"; };
 		B2E7A1072F00000100A1F001 /* FavoriteStopsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteStopsStore.swift; sourceTree = "<group>"; };
@@ -99,6 +98,7 @@
 		B2E7A1132F00000100A1F001 /* OpenStopIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenStopIntent.swift; sourceTree = "<group>"; };
 		B2E7A1152F00000100A1F001 /* NextBusesAtStopIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextBusesAtStopIntent.swift; sourceTree = "<group>"; };
 		B2E7A1172F00000100A1F001 /* BusArrival.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusArrival.swift; sourceTree = "<group>"; };
+		B2E7A1192F00000100A1F001 /* ShowFavoritesIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowFavoritesIntent.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -530,7 +530,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = NYCBusNearby/NYCBusNearby.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_ASSET_PATHS = "\"NYCBusNearby/Preview Content\"";
 				DEVELOPMENT_TEAM = U8VSJXRJTQ;
 				ENABLE_APP_SANDBOX = YES;
@@ -573,7 +573,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = NYCBusNearby/NYCBusNearby.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_ASSET_PATHS = "\"NYCBusNearby/Preview Content\"";
 				DEVELOPMENT_TEAM = U8VSJXRJTQ;
 				ENABLE_APP_SANDBOX = YES;
