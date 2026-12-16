@@ -41,6 +41,10 @@ struct ContentView: View {
     @State private var showProgress = false
     
     @State private var selectedStop: MTABusStop?
+    /// All columns at launch, so the stop list is on screen in iPad portrait too.
+    @State private var columnVisibility = NavigationSplitViewVisibility.all
+    /// Set by the 10-second timer so the rows' arrival summaries count down between downloads.
+    @State private var now = Date()
     @State private var selectedBus: MTABus?
     
     @State private var editMode = EditMode.inactive
@@ -57,7 +61,7 @@ struct ContentView: View {
     
     var body: some View {
         VStack {
-            NavigationSplitView {
+            NavigationSplitView(columnVisibility: $columnVisibility) {
                 VStack {
                     sidebarHeader
                     
@@ -90,6 +94,9 @@ struct ContentView: View {
                                     feedAvailable: viewModel.feedAvailable,
                                     maxComing: maxComing,
                                     selectedBus: $selectedBus)
+                } else {
+                    ContentUnavailableView("Select a Bus Stop", systemImage: "bus",
+                                           description: Text("Each stop in the list shows how many buses are coming."))
                 }
             } detail: {
                 if let stop = selectedStop, let bus = selectedBus, let tripUpdate = getTripUpdates(for: bus, near: stop) {
@@ -143,7 +150,8 @@ struct ContentView: View {
             }
             clearSelectionIfHidden()
         }
-        .onReceive(timer) { _ in
+        .onReceive(timer) { date in
+            now = date
             if !refreshable && lastRefresh.distance(to: Date()) > refreshThreshold {
                 withAnimation {
                     refreshable = true
@@ -242,7 +250,8 @@ struct ContentView: View {
                                    stopId: stop.id,
                                    distance: distance(to: stop),
                                    distanceUnit: distanceUnit,
-                                   isFavorite: favorite != nil)
+                                   isFavorite: favorite != nil,
+                                   arrivals: arrivalSummary(at: stop))
                 }
                 .swipeActions(edge: .leading) {
                     favoriteToggleButton(for: stop.id, stop: stop)
@@ -291,7 +300,8 @@ struct ContentView: View {
                                stopId: favorite.id,
                                distance: distance(to: stop),
                                distanceUnit: distanceUnit,
-                               isFavorite: true)
+                               isFavorite: true,
+                               arrivals: arrivalSummary(at: stop))
             }
         } else {
             // Not selectable: either the stop is gone from the GTFS data, or the stops haven't loaded yet.
@@ -423,6 +433,18 @@ struct ContentView: View {
     
     private func getBuses(at stop: MTABusStop) -> [MTABus]? {
         return busesByStop[stop]?.filter { $0.eventTime != nil  && viewModel.isValid($0.eventTime!)}
+    }
+    
+    /// The upcoming buses at `stop` for its row, or `nil` when the live data hasn't loaded or failed,
+    /// so the row doesn't claim there are no buses. Counts buses not canceled and not yet arrived.
+    private func arrivalSummary(at stop: MTABusStop) -> BusStopRowView.ArrivalSummary? {
+        guard viewModel.feedAvailable, viewModel.lastSuccessfulFeedDownload != nil else { return nil }
+        let times = (getBuses(at: stop) ?? [])
+            .filter { !$0.isCanceled }
+            .compactMap(\.eventTime)
+            .filter { $0 >= now }
+        let minutesToNext = times.min().map { Int($0.timeIntervalSince(now) / 60) }
+        return BusStopRowView.ArrivalSummary(count: times.count, minutesToNext: minutesToNext)
     }
     
     private func getSortedBuses(at stop: MTABusStop) -> [MTABus]? {

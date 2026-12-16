@@ -67,3 +67,24 @@ It also includes App Review notes and a manual test checklist for each change.
 - The user checked it in Xcode. After more than a minute in the background, reopening the app logged
   "It took 0.243161 sec to finish all feed downloads". Reopening it while the countdown was still
   running didn't download.
+
+## Change 2 committed; change 3 implemented (not committed)
+- Committed change 2 as 55e8c49.
+- `BusStopRowView`: added a nested `ArrivalSummary` (count, minutes to the next bus) and an
+  `arrivals` line under the stop name. It shows a tinted bus icon with "5 buses · 5 min" or
+  "1 bus · now"; when there are none, it shows "No buses" and dims the row. With `nil`, it shows
+  nothing. The row is one accessibility element, read as "5 buses, next in 5 minutes". The type is
+  nested to avoid adding a file to the project.
+- `ContentView.arrivalSummary(at:)` returns `nil` unless the feed is available and has loaded once.
+  It counts buses that are not canceled and whose time is still ahead. This differs slightly from the
+  plan: buses up to 1 minute past are left out, so the count and the "next" time agree. A `now`
+  state updated by the 10 s timer redraws the rows. It is used for nearby rows and favorite rows.
+- iPad: the content column shows "Select a Bus Stop" when nothing is selected.
+  `NavigationSplitView(columnVisibility:)` starts at `.all`.
+- Verified on the iPhone 18 Pro simulator at 40.7506, -73.9935 at 05:39: the rows showed counts
+  ("5 buses · 5 min", "1 bus · 19 min"), and two stops were dimmed with "No buses".
+- Not verified: iPad portrait still showed the sidebar collapsed. The placeholder was visible. But
+  the unanswered ATT prompt kept the scene inactive. Setting `.all` again in `.task` made no
+  difference, so I removed that.
+- The user reviewed it ("looks very good") and asked for a commit. Next they will test with
+  TestFlight. Still to check there: whether the stop list is visible at launch in iPad portrait.

@@ -1,6 +1,6 @@
 # Plan: Make bus arrivals visible (App Review "no buses are shown")
 
-Status: **Change 1 done** (e08a8d1, 2026-12-16). **Change 2 done** (checked in Xcode by the user). Change 3 planned.
+Status: **Change 1 done** (e08a8d1, 2026-12-16). **Change 2 done** (checked in Xcode by the user). **Change 3 done** (2026-12-16). Next: TestFlight, then App Review notes.
 Background: `docs/worklogs/2026-12-16-review-no-buses.md`.
 
 ## Goal
