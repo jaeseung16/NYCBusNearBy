@@ -153,6 +153,7 @@ struct ContentView: View {
         .onChange(of: scenePhase, initial: true) { _, newPhase in
             if newPhase == .active {
                 viewModel.syncFavorites()
+                refreshIfStale()
                 Task {
                     await adsStarter.appDidBecomeActive()
                 }
@@ -495,8 +496,20 @@ struct ContentView: View {
         }
     }
     
+    /// Downloads again, without the progress overlay, when the last good download is older than
+    /// `refreshThreshold`, so arrivals aren't stale after the app was in the background.
+    /// At launch this joins the download `ViewModel.init` started.
+    private func refreshIfStale() {
+        guard !showProgress else { return }
+        if let last = viewModel.lastSuccessfulFeedDownload, last.distance(to: Date()) < refreshThreshold {
+            return
+        }
+        downloadAllData()
+    }
+
     private func downloadAllData() -> Void {
         lastRefresh = Date()
+        refreshable = false
         if viewModel.location?.coordinate != nil {
             Task {
                 // The `feedAvailable` handler updates the stops or shows the alert.

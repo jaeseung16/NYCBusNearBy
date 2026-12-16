@@ -1,6 +1,6 @@
 # Plan: Make bus arrivals visible (App Review "no buses are shown")
 
-Status: **Change 1 implemented** (2026-12-16, not committed yet). Changes 2 and 3 planned.
+Status: **Change 1 done** (e08a8d1, 2026-12-16). **Change 2 done** (checked in Xcode by the user). Change 3 planned.
 Background: `docs/worklogs/2026-12-16-review-no-buses.md`.
 
 ## Goal
@@ -135,6 +135,8 @@ the app is in the background for a while, the predictions age out of `isValid`
   until the new data replaces it (change 1 keeps it).
 
 ### Check
+- First answer the tracking (ATT) prompt. While it is on screen the scene stays `.inactive`, so
+  `refreshIfStale()` doesn't run. `simctl privacy` can't grant tracking, so tap it in the simulator.
 - Launch, go to the Home Screen, wait more than 60 seconds, then come back. The log shows a new
   download, and the countdown ring restarts.
 - Come back within 60 seconds: there's no new download.

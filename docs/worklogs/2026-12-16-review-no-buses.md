@@ -51,3 +51,19 @@ It also includes App Review notes and a manual test checklist for each change.
 - Findings: the MTA server ignores the key (`key=invalid` returned 1,653 trips at 5:19 AM).
   **In iPad portrait the sidebar is collapsed at launch**, so the screen shows no stop list at all.
   This is a likely cause of the rejection. I added it to change 3 in the plan (show all columns at launch).
+
+## Change 1 committed; change 2 implemented (not committed)
+- Committed change 1 as e08a8d1 on `2026`. The user's other uncommitted doc edits were left out.
+- Change 2 (`ContentView`): `refreshIfStale()` runs in the scene's `.active` branch after
+  `syncFavorites()`. It calls `downloadAllData()` when `lastSuccessfulFeedDownload` is missing or
+  older than `refreshThreshold` (60 s), unless a manual refresh is showing progress.
+  `downloadAllData()` now sets `refreshable = false`, so the countdown restarts on any download.
+  At launch, `getAllDataAsync()` joins the download `ViewModel.init` started.
+- Verified: the build succeeded, and a cold launch made one download. Not verified: returning from
+  the background. The ATT prompt from the first launch was never answered, so the scene stayed
+  `.inactive`, and no download followed after 20 s or after 70 s. This is consistent with the code,
+  but it doesn't test it. `simctl privacy` has no tracking service, and this Mac has no Simulator.app
+  window to tap in, so the check is left for the user in Xcode.
+- The user checked it in Xcode. After more than a minute in the background, reopening the app logged
+  "It took 0.243161 sec to finish all feed downloads". Reopening it while the countdown was still
+  running didn't download.
