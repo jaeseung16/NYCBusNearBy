@@ -48,21 +48,15 @@ class ViewModel: NSObject, ObservableObject {
     
     var feedDownloader = MTAFeedDownloader<BusFeedURL>(apiKey: MTAFeedConstant.apiKey)
     
-    @Published var feedAvailable = true
-    
+    /// Whether the last feed download got the trip updates. Set only by `getAllDataAsync()`.
+    @Published private(set) var feedAvailable = true
+
     var alerts = [MTAAlert]()
     /// Routes named by at least one alert that is active as of the last download.
     var alertedRouteIds = Set<String>()
     var vehiclesByStopId = [String: [MTAVehicle]]()
     var tripUpdatesByTripId = [String: [MTATripUpdate]]()
-    
-    func resetData() {
-        alerts = [MTAAlert]()
-        alertedRouteIds = Set<String>()
-        vehiclesByStopId = [String: [MTAVehicle]]()
-        tripUpdatesByTripId = [String: [MTATripUpdate]]()
-    }
-    
+
     let locationHelper = LocationHelper()
     var userLocality: String = "Unknown"
     @Published var userLocalityUpdated = false
@@ -136,8 +130,8 @@ class ViewModel: NSObject, ObservableObject {
     private var stopsLoadTask: Task<Void, Never>?
     /// The feed download in progress. Callers that arrive during a download share it.
     private var feedDownloadTask: Task<Bool, Never>?
-    /// When the last feed download finished.
-    private(set) var lastFeedDownload: Date?
+    /// When the last successful feed download finished. A failed download doesn't change it.
+    private(set) var lastSuccessfulFeedDownload: Date?
 
     override init() {
         super.init()
@@ -169,7 +163,7 @@ class ViewModel: NSObject, ObservableObject {
         }
         
         Task {
-            self.feedAvailable = await getAllDataAsync()
+            await getAllDataAsync()
         }
     }
     
@@ -262,75 +256,81 @@ class ViewModel: NSObject, ObservableObject {
         return nil
     }
     
-    /// Downloads every feed. A call made while a download is running waits for that download
-    /// instead of starting another one, which would clear the data under it.
+    /// Downloads every feed and sets `feedAvailable`. Returns whether the trip updates arrived.
+    /// A call made while a download is running waits for that download instead of starting another one.
+    @discardableResult
     func getAllDataAsync() async -> Bool {
         if let feedDownloadTask {
             return await feedDownloadTask.value
         }
-        
+
         let task = Task {
-            resetData()
-            let result = await downloadFromMTAInfo()
-            ViewModel.logger.log("result=\(result, privacy: .public)")
-            return result.count == BusFeedURL.allCases.count
+            await downloadFromMTAInfo()
         }
         feedDownloadTask = task
         let success = await task.value
         feedDownloadTask = nil
-        lastFeedDownload = Date()
+        if success {
+            lastSuccessfulFeedDownload = Date()
+        }
+        feedAvailable = success
         return success
     }
-    
-    private func downloadFromMTAInfo() async -> [Bool] {
+
+    /// Downloads the feeds in parallel. Arrivals come from the trip updates, so they decide success:
+    /// without them, every property keeps the last good data. With them, the trip updates are replaced,
+    /// and the vehicles and alerts are replaced if their own feeds arrived.
+    private func downloadFromMTAInfo() async -> Bool {
         let start = Date()
-        var success = [Bool]()
-        
-        let wrappers = await withTaskGroup(of: MTAFeedWrapper.self) { group in
+
+        // Keyed by `BusFeedURL.rawValue`. A feed is missing when its download failed.
+        let wrappers = await withTaskGroup(of: (String, MTAFeedWrapper?).self) { group in
             for busFeedURL in BusFeedURL.allCases {
                 group.addTask {
-                    let wrapper: MTAFeedWrapper
                     do {
-                        wrapper = try await self.feedDownloader.download(from: busFeedURL) ?? MTAFeedWrapper()
-                    } catch {
-                        wrapper = MTAFeedWrapper()
-                        Task { @MainActor in
-                            ViewModel.logger.log("Failed to download MTA feeds from \(busFeedURL.rawValue): error = \(String(describing: error.localizedDescription), privacy: .public)")
+                        guard let wrapper = try await self.feedDownloader.download(from: busFeedURL) else {
+                            ViewModel.logger.error("Can't make a request for the \(busFeedURL.rawValue, privacy: .public) feed")
+                            return (busFeedURL.rawValue, nil)
                         }
+                        return (busFeedURL.rawValue, wrapper)
+                    } catch {
+                        ViewModel.logger.error("Failed to download the \(busFeedURL.rawValue, privacy: .public) feed: \(String(describing: error), privacy: .public)")
+                        return (busFeedURL.rawValue, nil)
                     }
-                    return wrapper
                 }
             }
-            
-            var wrappers = [MTAFeedWrapper]()
-            for await result in group {
-                wrappers.append(result)
+
+            var wrappers = [String: MTAFeedWrapper]()
+            for await (feed, wrapper) in group {
+                wrappers[feed] = wrapper
             }
             return wrappers
         }
-        
-        for wrapper in wrappers {
-            if !wrapper.alerts.isEmpty {
-                self.alerts.append(contentsOf: wrapper.alerts)
-            }
-            if !wrapper.tripUpdatesByTripId.isEmpty {
-                wrapper.tripUpdatesByTripId.forEach { key, updates in
-                    self.tripUpdatesByTripId[key] = updates
-                }
-            }
-            if !wrapper.vehiclesByStopId.isEmpty {
-                wrapper.vehiclesByStopId.forEach { key, vehicles in
-                    self.vehiclesByStopId[key] = vehicles
-                }
-            }
-            
-            success.append(true)
-        }
-        
-        alertedRouteIds = Set(alerts.filter { $0.isActive() }.flatMap { $0.routeIds })
-        
+
         ViewModel.logger.log("It took \(DateInterval(start: start, end: Date()).duration) sec to finish all feed downloads")
-        return success
+
+        // An empty but well-formed feed is what a rejected key or a server problem can look like.
+        guard let tripUpdates = wrappers[BusFeedURL.tripUpdates.rawValue]?.tripUpdatesByTripId, !tripUpdates.isEmpty else {
+            ViewModel.logger.error("No trip updates; keeping the data from the last good download")
+            return false
+        }
+        tripUpdatesByTripId = tripUpdates
+
+        if let vehicles = wrappers[BusFeedURL.vehiclePositions.rawValue] {
+            vehiclesByStopId = vehicles.vehiclesByStopId
+        } else {
+            ViewModel.logger.warning("No vehicle positions; keeping the previous ones")
+        }
+
+        if let alertsWrapper = wrappers[BusFeedURL.alerts.rawValue] {
+            alerts = alertsWrapper.alerts
+        } else {
+            ViewModel.logger.warning("No alerts; keeping the previous ones")
+        }
+        alertedRouteIds = Set(alerts.filter { $0.isActive() }.flatMap { $0.routeIds })
+
+        ViewModel.logger.log("Downloaded \(tripUpdates.count) trips, \(self.alerts.count) alerts")
+        return true
     }
     
     func updateRegion(center coordinate: CLLocationCoordinate2D) -> Void {
@@ -573,13 +573,14 @@ extension ViewModel {
         await stopsLoadTask?.value
     }
     
-    /// Downloads the feeds unless the last download is newer than `maxAge` seconds,
+    /// Downloads the feeds unless the last successful download is newer than `maxAge` seconds,
     /// or waits for the download in progress.
     func ensureFreshFeed(maxAge: TimeInterval) async {
-        if feedDownloadTask == nil, let lastFeedDownload, lastFeedDownload.timeIntervalSinceNow > -maxAge {
+        if feedDownloadTask == nil, let lastSuccessfulFeedDownload,
+           lastSuccessfulFeedDownload.timeIntervalSinceNow > -maxAge {
             return
         }
-        feedAvailable = await getAllDataAsync()
+        await getAllDataAsync()
     }
     
     /// Buses arriving at `stop` within the time window in the settings, soonest first.

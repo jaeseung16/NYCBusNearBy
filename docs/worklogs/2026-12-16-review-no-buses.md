@@ -1,0 +1,53 @@
+# 2026-12-16 App Review: "no buses are shown"
+
+## Report
+App Review (iPad Air 11-inch M3, iPadOS 27.2.1) couldn't see any bus arrivals with the location set in New York.
+
+## Investigation (no code changed)
+- The API key setup is fine. `MTABusTimeAPIKey` comes from `Config/Secrets.xcconfig`, which is the base configuration for both Debug and Release.
+- Live feeds work at night. At 05:10 EST all three feeds (`tripUpdates`, `vehiclePositions`, `alerts`) returned HTTP 200. `tripUpdates` was about 1 MB. A night-time review alone doesn't explain an empty app.
+- Likely causes:
+  1. The sidebar row (`BusStopRowView`) shows only the name, stop ID, and distance. Nothing shows that buses exist until the user taps a stop. Many nearby stops have no arrivals within `maxComing` (30 min), so the nearest stop often shows "No Buses". On iPad the content column is empty until a stop is selected.
+  2. Feed failures are silent. `downloadFromMTAInfo()` appends `true` for every wrapper, even when the download threw and an empty `MTAFeedWrapper()` was used. So `getAllDataAsync()` always returns true, and the "Can't access MTA feed" alert never appears.
+  3. Nothing downloads again when the scene becomes active. Predictions downloaded at launch age out of the `isValid` window if the app sits in the background, until the user taps Refresh, which is only enabled after 60 s.
+
+## Recommendation
+- Show the number of upcoming buses (and the next arrival time) in each sidebar row, using the `busesByStop` that `updateStopsAndTrainsNearby()` already computes. Dim stops that have no buses.
+- Report feed failures correctly, refresh on becoming active when the data is stale, and add App Review notes (tap a stop; suggested location; fewer routes run overnight).
+
+## Plan written
+`docs/plans/review-no-buses.md` describes three changes, one commit each:
+1. Report feed failures. Success is judged by the trip updates feed. Keep the last good data
+   instead of calling `resetData()` before downloading. Set `lastSuccessfulFeedDownload` only on
+   success. Show an alert with Try Again at launch too. Distinguish "Can't Load Live Data" from
+   "No Buses" in `BusesAtStopView`. This also makes the Siri "Can't reach the MTA bus feed"
+   dialog reachable.
+2. Download again in the scene's `.active` branch when the last good download is older than 60 s.
+   At launch this joins the download already running.
+3. Add `StopArrivalSummary` (non-canceled count and next arrival) to `BusStopRowView` for nearby
+   stops and favorites. Dim the stops without buses. Redraw rows on the 10 s timer. Add a
+   "Select a Bus Stop" placeholder for the empty iPad middle column.
+
+It also includes App Review notes and a manual test checklist for each change.
+
+## Change 1 implemented: report feed failures (not committed)
+- `ViewModel.downloadFromMTAInfo()` collects each feed's result (`nil` on a throw or when the
+  request can't be built). Success requires a non-empty trip updates feed. On failure every property
+  keeps its last good data. On success the trip updates are replaced, and the vehicles and alerts are
+  replaced only if their feeds arrived. `resetData()` is removed.
+- `getAllDataAsync()` is now the only place that sets `feedAvailable` (`private(set)`). It sets
+  `lastSuccessfulFeedDownload` (renamed from `lastFeedDownload`) only on success, so
+  `ensureFreshFeed(maxAge:)` retries after a failure. The Siri "Can't reach the MTA bus feed"
+  dialog is now reachable.
+- `ContentView`: the `feedAvailable` handler uses the value it receives. `true` updates the stops;
+  `false` shows "Can't load live bus data" with Try Again and OK, including at launch.
+  `downloadAllData()` no longer sets the alert itself. I kept `onReceive` instead of `onChange` as
+  the plan said, because `onChange` wouldn't fire for a success after another success (true → true).
+- `BusesAtStopView`: added `feedAvailable` and `maxComing`. It shows "Can't Load Live Data" or
+  "No buses are expected in the next N minutes…".
+- Verified: the simulator build succeeded. In the iPad Air 11-inch simulator, with a 40,000-character
+  key, all three feeds failed and the log said "No trip updates; keeping the data from the last good
+  download". The ATT prompt covered the screen, so I didn't see the alert itself.
+- Findings: the MTA server ignores the key (`key=invalid` returned 1,653 trips at 5:19 AM).
+  **In iPad portrait the sidebar is collapsed at launch**, so the screen shows no stop list at all.
+  This is a likely cause of the rejection. I added it to change 3 in the plan (show all columns at launch).

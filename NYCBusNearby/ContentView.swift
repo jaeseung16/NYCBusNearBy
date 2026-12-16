@@ -85,11 +85,11 @@ struct ContentView: View {
                 }
             } content: {
                 if let stop = selectedStop {
-                    if let buses = getSortedBuses(at: stop) {
-                        BusesAtStopView(stop: stop, buses: buses, selectedBus: $selectedBus)
-                    } else {
-                        BusesAtStopView(stop: stop, buses: [], selectedBus: $selectedBus)
-                    }
+                    BusesAtStopView(stop: stop,
+                                    buses: getSortedBuses(at: stop) ?? [],
+                                    feedAvailable: viewModel.feedAvailable,
+                                    maxComing: maxComing,
+                                    selectedBus: $selectedBus)
                 }
             } detail: {
                 if let stop = selectedStop, let bus = selectedBus, let tripUpdate = getTripUpdates(for: bus, near: stop) {
@@ -109,9 +109,12 @@ struct ContentView: View {
         .sheet(isPresented: $presentSettings) {
             SettingsView(distanceUnit: $distanceUnit, distance: $maxDistance, maxComing: $maxComing)
         }
-        .onReceive(viewModel.$feedAvailable) { _ in
-            if viewModel.feedAvailable {
+        .onReceive(viewModel.$feedAvailable) { available in
+            // Sent after every download, before the value is stored, so use `available`.
+            if available {
                 updateStopsAndTrainsNearby()
+            } else {
+                presentAlertFeedUnavailable = true
             }
         }
         .onReceive(viewModel.$userLocalityUpdated) { _ in
@@ -174,10 +177,13 @@ struct ContentView: View {
                 
             }
         }
-        .alert(Text("Can't access MTA feed"), isPresented: $presentAlertFeedUnavailable) {
-            Button("OK") {
-                
+        .alert(Text("Can't load live bus data"), isPresented: $presentAlertFeedUnavailable) {
+            Button("Try Again") {
+                downloadAllDataByButton()
             }
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text("Check your internet connection and try again.")
         }
         .alert("Rename Favorite", isPresented: isRenaming, presenting: renamingFavorite) { favorite in
             TextField(favorite.name, text: $nicknameDraft)
@@ -493,10 +499,9 @@ struct ContentView: View {
         lastRefresh = Date()
         if viewModel.location?.coordinate != nil {
             Task {
-                let result = await viewModel.getAllDataAsync()
-                presentAlertFeedUnavailable = !result
+                // The `feedAvailable` handler updates the stops or shows the alert.
+                await viewModel.getAllDataAsync()
                 showProgress = false
-                updateStopsAndTrainsNearby()
             }
         } else if showProgress {
             presentAlertLocationUnkown.toggle()

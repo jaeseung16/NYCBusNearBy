@@ -14,6 +14,10 @@ struct BusesAtStopView: View {
     
     var stop: MTABusStop
     var buses: [MTABus]
+    /// Whether the last feed download worked. When it didn't, an empty `buses` means "unknown", not "none".
+    var feedAvailable = true
+    /// The time window in the settings, in seconds.
+    var maxComing: TimeInterval = 30 * 60
     @Binding var selectedBus: MTABus?
     
     private var alerts: [MTAAlert] {
@@ -83,8 +87,12 @@ struct BusesAtStopView: View {
                     .frame(width: 0.95 * geometry.size.width)
                 }
                 
-                if buses.isEmpty {
-                    ContentUnavailableView("No Buses", systemImage: "bus", description: Text("There are no buses to show. Please try again later or update the settings."))
+                if buses.isEmpty && !feedAvailable {
+                    ContentUnavailableView("Can't Load Live Data", systemImage: "wifi.exclamationmark",
+                                           description: Text("Check your internet connection, then tap Refresh."))
+                } else if buses.isEmpty {
+                    ContentUnavailableView("No Buses", systemImage: "bus",
+                                           description: Text("No buses are expected in the next \(Int(maxComing / 60)) minutes. You can show a longer time in Settings."))
                 } else {
                     List(buses, selection: $selectedBus) { bus in
                         if bus.trip != nil, let eventTime = bus.eventTime, viewModel.isValid(eventTime) {
