@@ -41,11 +41,13 @@ struct ContentView: View {
     @State private var showProgress = false
     
     @State private var selectedStop: MTABusStop?
-    /// All columns at launch, so the stop list is on screen in iPad portrait too.
+    /// Both columns at launch. Two columns (not three) fit side by side in iPad portrait,
+    /// so the stop list is on screen there too.
     @State private var columnVisibility = NavigationSplitViewVisibility.all
     /// Set by the 10-second timer so the rows' arrival summaries count down between downloads.
     @State private var now = Date()
-    @State private var selectedBus: MTABus?
+    /// The bus pushed onto the detail column's stack, if any.
+    @State private var busPath = [MTABus]()
     
     @State private var editMode = EditMode.inactive
     @State private var renamingFavorite: FavoriteStop?
@@ -87,25 +89,34 @@ struct ContentView: View {
                     }
 #endif
                 }
-            } content: {
-                if let stop = selectedStop {
-                    BusesAtStopView(stop: stop,
-                                    buses: getSortedBuses(at: stop) ?? [],
-                                    feedAvailable: viewModel.feedAvailable,
-                                    maxComing: maxComing,
-                                    selectedBus: $selectedBus)
-                } else {
-                    ContentUnavailableView("Select a Bus Stop", systemImage: "bus",
-                                           description: Text("Each stop in the list shows how many buses are coming."))
-                }
             } detail: {
-                if let stop = selectedStop, let bus = selectedBus, let tripUpdate = getTripUpdates(for: bus, near: stop) {
-                    BusTripUpdateView(bus: bus, tripUpdate: tripUpdate, stop: stop)
-                } else {
-                    EmptyView()
+                NavigationStack(path: $busPath) {
+                    Group {
+                        if let stop = selectedStop {
+                            BusesAtStopView(stop: stop,
+                                            buses: getSortedBuses(at: stop) ?? [],
+                                            feedAvailable: viewModel.feedAvailable,
+                                            maxComing: maxComing)
+                        } else {
+                            ContentUnavailableView("Select a Bus Stop", systemImage: "bus",
+                                                   description: Text("Each stop in the list shows how many buses are coming."))
+                        }
+                    }
+                    .navigationDestination(for: MTABus.self) { bus in
+                        if let stop = selectedStop, let tripUpdate = getTripUpdates(for: bus, near: stop) {
+                            BusTripUpdateView(bus: bus, tripUpdate: tripUpdate, stop: stop)
+                        } else {
+                            ContentUnavailableView("Trip Not Available", systemImage: "bus",
+                                                   description: Text("This bus is no longer in the live data. Go back and choose another bus."))
+                        }
+                    }
                 }
             }
             .navigationSplitViewStyle(.balanced)
+            .onChange(of: selectedStop) { _, _ in
+                // A bus belongs to the stop it was chosen at.
+                busPath = []
+            }
         }
         .padding()
         .overlay {
@@ -371,7 +382,7 @@ struct ContentView: View {
         if showFavoritesOnly && !viewModel.isFavorite(stop) {
             showFavoritesOnly = false
         }
-        selectedBus = nil
+        busPath = []
         selectedStop = stop
         updateStopsAndTrainsNearby()
     }
@@ -380,7 +391,7 @@ struct ContentView: View {
     private func showRequestedList() {
         guard let favoritesOnly = viewModel.requestedFavoritesOnly else { return }
         viewModel.requestedFavoritesOnly = nil
-        selectedBus = nil
+        busPath = []
         selectedStop = nil
         showFavoritesOnly = favoritesOnly
     }
@@ -392,7 +403,7 @@ struct ContentView: View {
         let isShown = showFavoritesOnly ? viewModel.isFavorite(stop) : stopsNearby.contains(stop)
         if !isShown {
             selectedStop = nil
-            selectedBus = nil
+            busPath = []
         }
     }
     

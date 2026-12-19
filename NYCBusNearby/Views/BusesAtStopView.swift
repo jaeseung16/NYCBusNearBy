@@ -18,7 +18,6 @@ struct BusesAtStopView: View {
     var feedAvailable = true
     /// The time window in the settings, in seconds.
     var maxComing: TimeInterval = 30 * 60
-    @Binding var selectedBus: MTABus?
     
     private var alerts: [MTAAlert] {
         viewModel.activeAlerts(routeIds: Set(buses.compactMap { $0.routeId }.filter { !$0.isEmpty }))
@@ -94,7 +93,7 @@ struct BusesAtStopView: View {
                     ContentUnavailableView("No Buses", systemImage: "bus",
                                            description: Text("No buses are expected in the next \(Int(maxComing / 60)) minutes. You can show a longer time in Settings."))
                 } else {
-                    List(buses, selection: $selectedBus) { bus in
+                    List(buses) { bus in
                         if bus.trip != nil, let eventTime = bus.eventTime, viewModel.isValid(eventTime) {
                             NavigationLink(value: bus) {
                                 BusAtStopView(bus: bus, arrivalTime: eventTime,
