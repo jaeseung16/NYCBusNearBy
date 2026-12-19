@@ -176,6 +176,10 @@ struct ContentView: View {
                 Task {
                     await adsStarter.appDidBecomeActive()
                 }
+            } else if newPhase == .background {
+                // Show the stop list again when the user comes back. Set here rather than on
+                // `.active`, so the sidebar is already in place when the app reappears.
+                columnVisibility = .all
             }
         }
         .onChange(of: maxComing) { _, newValue in

@@ -35,3 +35,21 @@ TestFlight that in iPad portrait the bus stop list is not the first thing on scr
   placeholder (with the ATT prompt still up).
 - Not verified (I can't tap in the simulator): tapping a stop and then a bus, the back button,
   landscape, and the iPhone flow (stop → buses → trip).
+
+## Committed; advice on showing the sidebar again on activation
+- Committed the two-column layout as 1938fde. The user's other uncommitted doc edits were left out.
+- The user hid the sidebar, left the app, and reopened it, and the sidebar was still hidden. When the
+  app only goes to the background, `@State columnVisibility` keeps `.detailOnly`. `.all` is set
+  only when the view is first created.
+- Advice: set `columnVisibility = .all` in the `scenePhase` handler when the old phase is
+  `.background` and the new one is `.active`. Then a cold launch and a return from the background
+  both show the sidebar. Control Center, notifications, and the app switcher peek (which only pass
+  through `.inactive`) leave the layout as the user set it.
+
+## Show the sidebar again after the background (committed)
+- The user set `columnVisibility = .all` when the scene enters `.background`, rather than on
+  `.background` → `.active` as I had suggested. They found that it worked better. Then the sidebar is
+  already in place when the app comes back, with no visible animation, and the app switcher snapshot
+  matches. Brief `.inactive` interruptions still leave the layout alone.
+- Review: correct. I made two small changes: `oldPhase` went back to `_` (it was unused) and I added a
+  comment explaining why the value is set on `.background`. The simulator build succeeded.
