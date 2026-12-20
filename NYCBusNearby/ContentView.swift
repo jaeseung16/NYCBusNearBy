@@ -163,10 +163,18 @@ struct ContentView: View {
         }
         .onReceive(timer) { date in
             now = date
-            if !refreshable && lastRefresh.distance(to: Date()) > refreshThreshold {
-                withAnimation {
-                    refreshable = true
-                }
+        }
+        .task(id: lastRefresh) {
+            // Show the Refresh button when the countdown ends. Each download sets `lastRefresh`,
+            // which cancels this task and starts a new one.
+            let remaining = lastRefresh.addingTimeInterval(refreshThreshold).timeIntervalSinceNow
+            do {
+                try await Task.sleep(for: .seconds(max(remaining, 0)))
+            } catch {
+                return
+            }
+            withAnimation {
+                refreshable = true
             }
         }
         .onChange(of: scenePhase, initial: true) { _, newPhase in
