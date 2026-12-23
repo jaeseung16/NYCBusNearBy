@@ -31,7 +31,14 @@ class LocationHelper {
     
     init() {
         locationManager.desiredAccuracy = kCLLocationAccuracyBest
-        locationManager.requestWhenInUseAuthorization()
+    }
+    
+    /// Shows the location prompt if the user hasn't answered it yet. Call this while the app is active;
+    /// the system can ignore a request made earlier.
+    func requestAuthorizationIfNeeded() {
+        if locationManager.authorizationStatus == .notDetermined {
+            locationManager.requestWhenInUseAuthorization()
+        }
     }
     
     func lookUpCurrentLocation() async -> String {

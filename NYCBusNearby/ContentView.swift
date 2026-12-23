@@ -12,6 +12,7 @@ import Combine
 struct ContentView: View {
     @EnvironmentObject private var viewModel: ViewModel
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @StateObject private var adsStarter = AdsStarter()
     @AppStorage("maxDistance") private var maxDistance = 1000.0
     @AppStorage("distanceUnit") private var distanceUnit = DistanceUnit.mile
@@ -71,7 +72,7 @@ struct ContentView: View {
                         if showFavoritesOnly {
                             favoritesList
                         } else {
-                            nearbyList
+                            nearbyContent
                         }
                         
                         bottomView
@@ -181,14 +182,16 @@ struct ContentView: View {
             if newPhase == .active {
                 viewModel.syncFavorites()
                 refreshIfStale()
-                Task {
-                    await adsStarter.appDidBecomeActive()
-                }
+                viewModel.locationHelper.requestAuthorizationIfNeeded()
+                startAdsIfReady(phase: newPhase)
             } else if newPhase == .background {
                 // Show the stop list again when the user comes back. Set here rather than on
                 // `.active`, so the sidebar is already in place when the app reappears.
                 columnVisibility = .all
             }
+        }
+        .onChange(of: viewModel.locationAuthorization) { _, _ in
+            startAdsIfReady(phase: scenePhase)
         }
         .onChange(of: maxComing) { _, newValue in
             viewModel.maxComing = newValue
@@ -205,8 +208,15 @@ struct ContentView: View {
             }
         }
         .alert(Text("Can't determine your current location"), isPresented: $presentAlertLocationUnkown) {
-            Button("OK") {
-                
+            if viewModel.isLocationDenied {
+                Button("Open Settings") {
+                    openAppSettings()
+                }
+            }
+            Button("OK", role: .cancel) { }
+        } message: {
+            if viewModel.isLocationDenied {
+                Text("Allow location access in Settings to see the bus stops near you.")
             }
         }
         .alert(Text("Can't load live bus data"), isPresented: $presentAlertFeedUnavailable) {
@@ -260,6 +270,54 @@ struct ContentView: View {
             .toggleStyle(.button)
             .labelStyle(.iconOnly)
             .accessibilityLabel("Show Favorites Only")
+        }
+    }
+    
+    /// The nearby stops, or the reason there are none, so the list is never blank without an explanation.
+    @ViewBuilder
+    private var nearbyContent: some View {
+        if viewModel.isLocationDenied {
+            ContentUnavailableView {
+                Label("Location Access Is Off", systemImage: "location.slash")
+            } description: {
+                Text("This app shows the bus stops near your current location. Allow location access in Settings to see them.")
+            } actions: {
+                Button("Open Settings") {
+                    openAppSettings()
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        } else if viewModel.location == nil {
+            ContentUnavailableView("Finding Your Location…", systemImage: "location",
+                                   description: Text("Bus stops near you will appear here. If this takes long, check that Location Services and Wi-Fi are on."))
+        } else if viewModel.mtaStops.isEmpty {
+            ProgressView("Loading bus stops…")
+        } else if stopsNearby.isEmpty {
+            ContentUnavailableView("No Bus Stops Nearby", systemImage: "mappin.slash",
+                                   description: Text("There are no New York City bus stops within \(maxDistanceText) of your current location. This app covers New York City only."))
+        } else {
+            nearbyList
+        }
+    }
+    
+    private var maxDistanceText: String {
+        Measurement(value: maxDistance, unit: UnitLength.meters)
+            .converted(to: distanceUnit.unitLength)
+            .formatted(distanceFormatStyle)
+    }
+    
+    private func openAppSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            openURL(url)
+        }
+    }
+    
+    /// Asks for tracking permission and starts the ads, but only after the user has answered the
+    /// location prompt, so the two prompts don't compete. Called when either condition changes.
+    private func startAdsIfReady(phase: ScenePhase) {
+        guard phase == .active, viewModel.locationAuthorization != .notDetermined else { return }
+        Task {
+            await adsStarter.appDidBecomeActive()
         }
     }
     

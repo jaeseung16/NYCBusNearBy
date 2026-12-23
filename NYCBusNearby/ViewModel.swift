@@ -62,6 +62,11 @@ class ViewModel: NSObject, ObservableObject {
     @Published var userLocalityUpdated = false
     @Published var locationUpdated = false
     var location: CLLocation?
+    /// `.denied` also when Location Services are off for the whole device.
+    @Published private(set) var locationAuthorization = CLAuthorizationStatus.notDetermined
+    var isLocationDenied: Bool {
+        locationAuthorization == .denied || locationAuthorization == .restricted
+    }
     var region: MKCoordinateRegion?
     private var rangeFactor = 2.0
     
@@ -137,6 +142,7 @@ class ViewModel: NSObject, ObservableObject {
         super.init()
         
         locationHelper.delegate = self
+        locationAuthorization = locationHelper.locationManager.authorizationStatus
         
         if let _ = UserDefaults.standard.object(forKey: "maxDistance") {
             self.maxDistance = UserDefaults.standard.double(forKey: "maxDistance")
@@ -607,8 +613,26 @@ extension ViewModel: @MainActor CLLocationManagerDelegate {
     }
     
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        // Often temporary, such as "location unknown" right after launch, so keep the last location.
+        // `locationManagerDidChangeAuthorization` clears it when access is denied.
         ViewModel.logger.log("didFailWithError: error = \(error.localizedDescription, privacy: .public)")
-        location = nil
+    }
+    
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        ViewModel.logger.log("Location authorization=\(manager.authorizationStatus.rawValue, privacy: .public)")
+        locationAuthorization = manager.authorizationStatus
+        switch manager.authorizationStatus {
+        case .authorizedWhenInUse, .authorizedAlways:
+            // Updates stop after a denial, so start them again.
+            manager.startUpdatingLocation()
+        case .denied, .restricted:
+            location = nil
+            userLocality = "Unknown"
+            userLocalityUpdated.toggle()
+            locationUpdated.toggle()
+        default:
+            break
+        }
     }
 }
 
